@@ -1,7 +1,7 @@
 
 package model;
 
- abstract class GarmentItem {
+ public abstract class GarmentItem {
     protected String itemId;
     protected double basePrice;
     protected boolean fabricFromShop;
