@@ -56,7 +56,7 @@ public class OrderManger {
        public List<Order> getUrgentOrders(){
         List <Order> result = new ArrayList<>();
         for(Order order : orders){
-        if(order.IsUrgent()){
+        if(order.isUrgent()){
         result.add(order);
         }
         }
