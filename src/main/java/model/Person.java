@@ -27,6 +27,15 @@ public class Person {
     public void setId(int i){
        id=i;
    }
+
+    public String getPhoneNum() {
+        return phoneNum;
+    }
+
+    public void setPhoneNum(String phoneNum) {
+        this.phoneNum = phoneNum;
+    }
+    
   
     public String getInfo(){
       return" Name:"+name+"  Phone number:"+phoneNum+"  ID:"+id;          
