@@ -1,7 +1,5 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
+
 package model;
 import exception.InvalidOrderDataException;
 import java.util.ArrayList;
@@ -60,7 +58,7 @@ this.status = "Pending";
         return items;
     }
 
-    public boolean isUrgent() {
+    public boolean IsUrgent() {
         return isUrgent;
     }
 
@@ -110,3 +108,4 @@ public void setUrgent(boolean isUrgent) {
     this.pricingStrategy = isUrgent ? new UrgentPricing() : new StandardPricing();
 }
 }
+

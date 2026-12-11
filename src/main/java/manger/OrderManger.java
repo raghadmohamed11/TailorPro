@@ -1,7 +1,5 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
+
 package manger;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +54,7 @@ public class OrderManger {
        public List<Order> getUrgentOrders(){
         List <Order> result = new ArrayList<>();
         for(Order order : orders){
-        if(order.isUrgent()){
+        if(order.IsUrgent()){
         result.add(order);
         }
         }
