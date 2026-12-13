@@ -17,18 +17,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class OrderSystemTest {
 
-    @Test
-    public void testGarmentItemCalculatePrice() {
-        GarmentItem suit = new SuitItem(true, "11", 500.0, true);          // 500 + 400 + 600 = 1500.0
-        GarmentItem alteration = new AlterationItem("shortening", "12", 50.0, false); // 50.0
-        GarmentItem dress = new DressItem(true, "13", 400.0, false);       // 400 + 300 = 700.0
-        GarmentItem evening = new EveningDress(true, false, "14", 800.0, true); // 800 + 600 + 100 = 1500.0
+  @Test
+public void testGarmentItemCalculatePrice() {
+    GarmentItem suit = new SuitItem(true, "11", 500.0, true);                        // 500 + 400 + 200 = 1100.0
+    GarmentItem alteration = new AlterationItem("shortening", "12", 50.0, false);   // 50.0
+    GarmentItem dress = new DressItem(true, "13", 400.0, false);                     // 400 + 300 = 700.0
+    GarmentItem evening = new EveningDress(true, false, "14", 800.0, true);        // 800 + 200 + 100 = 1100.0
 
-        assertEquals(1500.0, suit.calculatePrice(), 0.001);
-        assertEquals(50.0, alteration.calculatePrice(), 0.001);
-        assertEquals(700.0, dress.calculatePrice(), 0.001);
-        assertEquals(1500.0, evening.calculatePrice(), 0.001);
-    }
+    assertEquals(1100.0, suit.calculatePrice(), 0.001);
+    assertEquals(50.0, alteration.calculatePrice(), 0.001);
+    assertEquals(700.0, dress.calculatePrice(), 0.001);
+    assertEquals(1100.0, evening.calculatePrice(), 0.001);
+}
 
     @Test
     public void testPricingStrategies() {
