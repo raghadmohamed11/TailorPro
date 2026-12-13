@@ -19,7 +19,7 @@ public class SuitItem extends GarmentItem {
       if(threePiece){
           total+=400.0;}
       if (fabricFromShop){ 
-            total += 600.0;}
+            total += 200.0;}
       
      return total;
     }

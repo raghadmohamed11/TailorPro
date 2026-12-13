@@ -105,8 +105,18 @@ public class TailorPro {
         System.out.println("=== 1. Tailor & Customers ===");
         Tailor tailor = new Tailor("Raghad", "0100", 2, "Dresses & Tailoring", 0);
 
-        Measurements mNada = new Measurements(90, 72, 96, 60, 140);
-        Measurements mDoha = new Measurements(80, 22, 55, 70, 100);
+        Measurements mNada = null;
+        try {
+            mNada = new Measurements(90, 72, 96, 60, 140);
+        } catch (InvalidOrderDataException ex) {
+            System.getLogger(TailorPro.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+        }
+        Measurements mDoha = null;
+        try {
+            mDoha = new Measurements(80, 22, 55, 70, 100);
+        } catch (InvalidOrderDataException ex) {
+            System.getLogger(TailorPro.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+        }
 
         Customer nada = new Customer(mNada, "Nada", "0120", 21);
         Customer doha = new Customer(mDoha, "Doha", "0101", 22);

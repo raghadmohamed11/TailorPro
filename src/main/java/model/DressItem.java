@@ -12,14 +12,15 @@ public class DressItem extends GarmentItem {
     public boolean isSpecialDesign() {
         return specialDesign;
     }
-    
+
+   
     @Override
     public double calculatePrice(){
         double total=basePrice;
         if(specialDesign){
           total+=300.0;}
       if (fabricFromShop){ 
-            total += 600.0;}
+            total += 200.0;}
      
      return total;
     }
