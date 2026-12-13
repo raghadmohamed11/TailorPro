@@ -52,11 +52,11 @@ public class TailorPro {
          
        PricingStrategy strategy;  
        strategy=new StandardPricing();
-        System.out.println(strategy.applyPricing(subtotal, false));
+        System.out.println(strategy.applyPricing(subtotal));
         
         strategy=new UrgentPricing();
-         System.out.println(strategy.applyPricing(subtotal, true));
-         System.out.println(strategy.applyPricing(subtotal, false));
+         System.out.println(strategy.applyPricing(subtotal));
+         System.out.println(strategy.applyPricing(subtotal));
          
     try {
     Order order = new Order("ORD-1", c1, m2, false);

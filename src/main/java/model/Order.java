@@ -86,7 +86,7 @@ this.status = "Pending";
         throw new InvalidOrderDataException("Pricing strategy is not set.");
     }
     double subtotal = calculateSubtotal();
-    return pricingStrategy.applyPricing(subtotal,isUrgent); 
+    return pricingStrategy.applyPricing(subtotal); 
 }
     public int getTotalEstimatedDays() {
     int totalDays = 0;
