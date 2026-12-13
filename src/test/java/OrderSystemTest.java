@@ -43,11 +43,10 @@ public class OrderSystemTest {
     @Test
     public void testPricingStrategies() {
         PricingStrategy standard = new StandardPricing();
-        PricingStrategy urgent = new UrgentPricing();
+    PricingStrategy urgent = new UrgentPricing();
 
-        assertEquals(1000.0, standard.applyPricing(1000.0, false), 0.001);
-        assertEquals(1250.0, urgent.applyPricing(1000.0, true), 0.001);
-        assertEquals(1000.0, urgent.applyPricing(1000.0, false), 0.001);
+    assertEquals(1000.0, standard.applyPricing(1000.0), 0.001);
+    assertEquals(1250.0, urgent.applyPricing(1000.0), 0.001);
     }
 
     @Test

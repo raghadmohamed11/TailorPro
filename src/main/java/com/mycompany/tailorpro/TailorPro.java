@@ -47,18 +47,16 @@ public class TailorPro {
             subtotal += itemPrice;
             System.out.println(item.getItemInfo()
                     + " | Days needed: " + item.estimatedDays()
-                    + " | Final price: " + itemPrice);
+                    + " | Item final price: " + itemPrice);
         }
-        System.out.println("Subtotal of all items: " + subtotal);
+        System.out.println("Total Price (subtotal): " + subtotal);
 
-        System.out.println("\n=== 3. Pricing Strategies ===");
+      System.out.println("\n=== 3. Pricing Strategies ===");
         PricingStrategy strategy = new StandardPricing();
-        System.out.println("Standard pricing (normal): " + strategy.applyPricing(subtotal, false));
-        System.out.println("Standard pricing (urgent flag passed): " + strategy.applyPricing(subtotal, true));
+        System.out.println("Standard pricing: " + strategy.applyPricing(subtotal));
 
         strategy = new UrgentPricing();
-        System.out.println("Urgent pricing (urgent): " + strategy.applyPricing(subtotal, true));
-        System.out.println("Urgent pricing (normal): " + strategy.applyPricing(subtotal, false));
+        System.out.println("Urgent pricing : " + strategy.applyPricing(subtotal));
 
         System.out.println("\n=== 4. Orders & OrderManger Operations ===");
         OrderManger manager = new OrderManger();

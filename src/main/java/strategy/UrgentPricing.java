@@ -3,7 +3,7 @@ package strategy;
 
 public class UrgentPricing implements PricingStrategy {
     @Override
-    public double applyPricing(double subtotal,boolean isUrgent){
-       return isUrgent? subtotal*1.25:subtotal;
+    public double applyPricing(double subtotal){
+       return subtotal*1.25;
     }
 }
