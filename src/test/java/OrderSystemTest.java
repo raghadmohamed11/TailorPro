@@ -10,18 +10,9 @@
 
     import exception.InvalidOrderDataException;
 import manger.OrderManger;
-import model.AlterationItem;
-import model.Customer;
-import model.DressItem;
-import model.EveningDress;
-import model.GarmentItem;
-import model.Measurements;
-import model.Order;
-import model.SuitItem;
+import model.*;
 import org.junit.jupiter.api.Test;
-import strategy.PricingStrategy;
-import strategy.StandardPricing;
-import strategy.UrgentPricing;
+import strategy.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 

@@ -3,19 +3,10 @@ package com.mycompany.tailorpro;
 import exception.InvalidOrderDataException;
 import java.util.List;
 import manger.OrderManger;
-import model.AlterationItem;
-import model.Customer;
-import model.DressItem;
-import model.EveningDress;
-import model.GarmentItem;
-import model.Measurements;
-import model.Order;
-import model.SuitItem;
-import model.Tailor;
+import model.*;
 import persistence.OrderFileStorage;
-import strategy.PricingStrategy;
-import strategy.StandardPricing;
-import strategy.UrgentPricing;
+import strategy.*;
+
 
 public class TailorPro {
 
