@@ -2,7 +2,7 @@ package com.mycompany.tailorpro;
 
 import exception.InvalidOrderDataException;
 import java.util.List;
-import manger.OrderManger;
+import manager.OrderManager;
 import model.*;
 import persistence.OrderFileStorage;
 import strategy.*;
@@ -52,7 +52,7 @@ public class TailorPro {
                 + " | Total Estimated Days: " + order.getTotalEstimatedDays());
     }
 
-    private static void runExceptionChecks(OrderManger manager, Customer nada, Measurements mNada) {
+    private static void runExceptionChecks(OrderManager manager, Customer nada, Measurements mNada) {
         System.out.println("\n=== 7. InvalidOrderDataException Checks ===");
 
         try {
@@ -136,7 +136,7 @@ public class TailorPro {
         System.out.println("Standard pricing (" + catalogSubtotal + "): " + standardStrategy.applyPricing(catalogSubtotal));
         System.out.println("Urgent pricing +25% (" + catalogSubtotal + "): " + urgentStrategy.applyPricing(catalogSubtotal));
 
-        OrderManger manager = new OrderManger();
+        OrderManager manager = new OrderManager();
 
         try {
             System.out.println("\n=== 4. Orders & Tailor Workload ===");
@@ -191,7 +191,7 @@ public class TailorPro {
             OrderFileStorage storage = new OrderFileStorage();
             storage.saveOrders(manager.getAllOrders(), filePath);
 
-            OrderManger restoredManager = new OrderManger();
+            OrderManager restoredManager = new OrderManager();
             List<Order> loadedOrders = storage.loadOrders(filePath);
             for (Order loaded : loadedOrders) {
                 restoredManager.addOrder(loaded);

@@ -1,6 +1,6 @@
 
 
-package manger;
+package manager;
 import java.util.ArrayList;
 import java.util.List;
 import model.Order;
@@ -10,10 +10,10 @@ import exception.InvalidOrderDataException;
  *
  * @author nado7
  */
-public class OrderManger {
+public class OrderManager {
     private List<Order> orders;
 
-    public OrderManger(){
+    public OrderManager(){
         this.orders = new ArrayList<>();
     }
     public void addOrder(Order order) throws InvalidOrderDataException{

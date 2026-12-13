@@ -6,7 +6,7 @@
  */
 
 import exception.InvalidOrderDataException;
-import manger.OrderManger;
+import manager.OrderManager;
 import model.*;
 import org.junit.jupiter.api.Test;
 import strategy.*;
@@ -41,7 +41,7 @@ public class OrderSystemTest {
 
     @Test
     public void testOrderMangerAddDuplicateAndRevenue() throws InvalidOrderDataException {
-        OrderManger manager = new OrderManger();
+        OrderManager manager = new OrderManager();
         Measurements m = new Measurements(90, 72, 96, 60, 140);
         Customer c = new Customer(m, "Nada", "0120", 21);
 
