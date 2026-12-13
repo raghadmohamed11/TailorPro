@@ -16,7 +16,7 @@ public class Tailor extends Person{
     }
     @Override
      public String getInfo(){
-      return super.getInfo()+"  Speciality:"+speciality+"  Active Orders:"+activeOrdersCount;
+      return super.getInfo()+"  Speciality:"+speciality+"  Active Orders: "+activeOrdersCount;
      }
      
      public void assignOrder(){

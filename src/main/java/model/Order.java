@@ -6,11 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import strategy.*;
 
-
-/**
- *
- * @author nado7
- */
 public class Order{
     private String orderId;
     private Customer customer;
@@ -19,6 +14,8 @@ public class Order{
     private boolean isUrgent;
     private String status;
     private PricingStrategy pricingStrategy;
+    private Tailor assignedTailor;
+    private boolean completed=false;
 
     public Order(String orderId, Customer customer, Measurements measurements, boolean isUrgent)throws InvalidOrderDataException{
    if(orderId == null ||orderId.trim().isEmpty()){
@@ -58,7 +55,7 @@ this.status = "Pending";
         return items;
     }
 
-    public boolean IsUrgent() {
+    public boolean isUrgent() {
         return isUrgent;
     }
 
@@ -101,11 +98,34 @@ this.status = "Pending";
         throw new InvalidOrderDataException("Order status cannot be empty.");
     }
     this.status = newStatus.trim();
+    if("Delivered".equalsIgnoreCase(this.status)&&this.assignedTailor!=null&&!this.completed){
+       this.assignedTailor.completeOrder();
+       this.completed=true;
+    }
 }
 
 public void setUrgent(boolean isUrgent) {
     this.isUrgent = isUrgent;
     this.pricingStrategy = isUrgent ? new UrgentPricing() : new StandardPricing();
 }
+
+    public Tailor getAssignedTailor() {
+        return assignedTailor;
+    }
+    
+    public void assignTailor(Tailor tailor)throws InvalidOrderDataException{
+        if(tailor==null){
+            throw new InvalidOrderDataException("Tailor can't be null");
+        }
+        if(this.assignedTailor!=null&&this.assignedTailor!=tailor){
+           this.assignedTailor.completeOrder();
+        }
+        if(this.assignedTailor!=tailor){
+            this.assignedTailor=tailor;
+            tailor.assignOrder();
+        }
+    }
+
+
 }
 

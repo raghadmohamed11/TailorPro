@@ -22,7 +22,7 @@ public class OrderFileStorage {
                 Customer c = order.getCustomer();
                 Measurements m = order.getMeasurements();
 
-                String line = order.getOrderId() + ";"
+                String orderPart  = order.getOrderId() + ";"
                         + c.getName() + ";"
                         + c.getPhoneNum() + ";"
                         + c.getId() + ";"
@@ -31,15 +31,49 @@ public class OrderFileStorage {
                         + m.getHip() + ";"
                         + m.getSleeve() + ";"
                         + m.getLength() + ";"
-                        + order.IsUrgent() + ";"
+                        + order.isUrgent() + ";"
                         + order.getStatus();
+                
+               
+                
+String itemsPart = serializeItems(order.getItems());
 
-                bw.write(line);
+                bw.write(orderPart + "|" + itemsPart);
                 bw.newLine();
             }
         } catch (IOException e) {
             System.out.println("Error saving orders: " + e.getMessage());
         }
+    }
+
+    private String serializeItems(List<GarmentItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        List<String> serialized = new ArrayList<>();
+        for (GarmentItem item : items) {
+            if (item == null) {
+                continue;
+            }
+            String common = item.getItemId() + ","
+                    + item.getBasePrice() + ","
+                    + item.isFabricFromShop();
+
+            if (item instanceof EveningDress) {
+                EveningDress ed = (EveningDress) item;
+                serialized.add("EVENING_DRESS," + common + "," + ed.isLined() + "," + ed.isSpecialDesign());
+            } else if (item instanceof DressItem) {
+                DressItem di = (DressItem) item;
+                serialized.add("DRESS," + common + "," + di.isSpecialDesign());
+            } else if (item instanceof SuitItem) {
+                SuitItem si = (SuitItem) item;
+                serialized.add("SUIT," + common + "," + si.isThreePiece());
+            } else if (item instanceof AlterationItem) {
+                AlterationItem ai = (AlterationItem) item;
+                serialized.add("ALTERATION," + common + "," + ai.getAlterationType());
+            }
+        }
+        return String.join("#", serialized);
     }
 
     public List<Order> loadOrders(String filePath) {
@@ -51,12 +85,17 @@ public class OrderFileStorage {
 
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
+            int lineNumber = 0;
             while ((line = br.readLine()) != null) {
+                lineNumber++;
                 if (line.trim().isEmpty()) {
                     continue;
                 }
-                String[] parts = line.split(";");
+
+                String[] mainParts = line.split("\\|", -1);
+                String[] parts = mainParts[0].split(";");
                 if (parts.length < 11) {
+                    System.out.println("Skipping incomplete order at line " + lineNumber);
                     continue;
                 }
 
@@ -79,9 +118,13 @@ public class OrderFileStorage {
                     Customer c1 = new Customer(m1, custName, custPhoneNum, custId);
                     Order o1 = new Order(orderId, c1, m1, isUrgent);
                     o1.updateStatus(status);
+
+                    String itemsPart = (mainParts.length > 1) ? mainParts[1].trim() : "";
+                    deserializeAndAddItems(o1, itemsPart);
+
                     loadedOrders.add(o1);
-                } catch (InvalidOrderDataException | NumberFormatException e) {
-                    System.out.println("Skipping invalid order line: " + e.getMessage());
+                } catch (InvalidOrderDataException | IllegalArgumentException e) {
+                    System.out.println("Skipping invalid order at line " + lineNumber + ": " + e.getMessage());
                 }
             }
         } catch (IOException e) {
@@ -89,5 +132,55 @@ public class OrderFileStorage {
         }
 
         return loadedOrders;
+    }
+
+    private void deserializeAndAddItems(Order order, String itemsPart) throws InvalidOrderDataException {
+        if (itemsPart == null || itemsPart.trim().isEmpty()) {
+            return;
+        }
+        String[] rawItems = itemsPart.split("#");
+        for (String rawItem : rawItems) {
+            if (rawItem.trim().isEmpty()) {
+                continue;
+            }
+            String[] fields = rawItem.split(",");
+            if (fields.length < 5) {
+                throw new InvalidOrderDataException("Invalid garment item format: " + rawItem);
+            }
+
+            String type = fields[0].trim();
+            String itemId = fields[1].trim();
+            double basePrice = Double.parseDouble(fields[2].trim());
+            boolean fabricFromShop = Boolean.parseBoolean(fields[3].trim());
+
+            switch (type) {
+                case "EVENING_DRESS":
+                    if (fields.length < 6) {
+                        throw new InvalidOrderDataException("Missing fields for EveningDress: " + rawItem);
+                    }
+                    boolean lined = Boolean.parseBoolean(fields[4].trim());
+                    boolean specialDesignEvening = Boolean.parseBoolean(fields[5].trim());
+                    order.addItem(new EveningDress(lined, specialDesignEvening, itemId, basePrice, fabricFromShop));
+                    break;
+
+                case "DRESS":
+                    boolean specialDesignDress = Boolean.parseBoolean(fields[4].trim());
+                    order.addItem(new DressItem(specialDesignDress, itemId, basePrice, fabricFromShop));
+                    break;
+
+                case "SUIT":
+                    boolean threePiece = Boolean.parseBoolean(fields[4].trim());
+                    order.addItem(new SuitItem(threePiece, itemId, basePrice, fabricFromShop));
+                    break;
+
+                case "ALTERATION":
+                    String alterationType = fields[4].trim();
+                    order.addItem(new AlterationItem(alterationType, itemId, basePrice, fabricFromShop));
+                    break;
+
+                default:
+                    throw new InvalidOrderDataException("Unknown garment item type: " + type);
+            }
+        }
     }
 }

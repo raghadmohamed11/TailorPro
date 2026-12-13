@@ -1,3 +1,3 @@
-ORD1;Nada;0120;21;90.0;72.0;96.0;60.0;140.0;false;Pending
-ORD2;Doha;0101;22;80.0;22.0;55.0;70.0;100.0;true;Delivered
-ORD3;Nada;0120;21;90.0;72.0;96.0;60.0;140.0;false;In Progress
+ORD1;Nada;0120;21;90.0;72.0;96.0;60.0;140.0;false;Pending|DRESS,ITM-21,350.0,true,false#ALTERATION,ITM-22,40.0,false,hemming
+ORD2;Doha;0101;22;80.0;22.0;55.0;70.0;100.0;true;Delivered|ALTERATION,ITM-23,100.0,false,fitting#EVENING_DRESS,ITM-24,700.0,true,true,false
+ORD3;Nada;0120;21;90.0;72.0;96.0;60.0;140.0;true;In Progress|SUIT,ITM-25,500.0,true,false#DRESS,ITM-26,450.0,false,true

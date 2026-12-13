@@ -1,18 +1,17 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 
 /**
  *
  * @author nado7
  */
 
-    import exception.InvalidOrderDataException;
+import exception.InvalidOrderDataException;
 import manger.OrderManger;
 import model.*;
 import org.junit.jupiter.api.Test;
 import strategy.*;
+import persistence.OrderFileStorage;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,6 +59,51 @@ public class OrderSystemTest {
 
         assertEquals(350.0, manager.calculateTotalRevenue(), 0.001);
     }
+    @Test
+    public void testTailorAssignmentAndSingleDeliveryCount() throws InvalidOrderDataException {
+        Measurements m = new Measurements(90, 72, 96, 60, 140);
+        Customer c = new Customer(m, "Nada", "0120", 21);
+        Tailor t = new Tailor("Raghad", "0100", 2, "Dresses & Tailoring", 0);
+
+        Order o = new Order("ORD-T1", c, m, false);
+        o.addItem(new SuitItem(false, "ITM-1", 500.0, true));
+        o.assignTailor(t);
+
+        assertTrue(t.getInfo().contains("Active Orders: 1"));
+
+        o.updateStatus("Delivered");
+        assertTrue(t.getInfo().contains("Active Orders: 0"));
+
+        o.updateStatus("Delivered");
+        assertTrue(t.getInfo().contains("Active Orders: 0"));
+    }
+
+    @Test
+    public void testSaveAndLoadOrdersWithItems() throws InvalidOrderDataException {
+        Measurements m = new Measurements(90, 72, 96, 60, 140);
+        Customer c = new Customer(m, "Nada", "0120", 21);
+
+        Order o = new Order("ORD-P1", c, m, true);
+        o.addItem(new DressItem(false, "ITM-21", 350.0, true));
+        o.addItem(new AlterationItem("hemming", "ITM-22", 40.0, false));
+
+        String testFile = "test_orders_temp.txt";
+        OrderFileStorage storage = new OrderFileStorage();
+        storage.saveOrders(List.of(o), testFile);
+
+        List<Order> loaded = storage.loadOrders(testFile);
+        assertEquals(1, loaded.size());
+
+        Order restored = loaded.get(0);
+        assertEquals("ORD-P1", restored.getOrderId());
+        assertEquals(2, restored.getItems().size());
+        assertEquals(o.calculateSubtotal(), restored.calculateSubtotal(), 0.001);
+        assertEquals(o.calculateTotalPrice(), restored.calculateTotalPrice(), 0.001);
+        assertEquals(o.getTotalEstimatedDays(), restored.getTotalEstimatedDays());
+
+        new java.io.File(testFile).delete();
+    }
+    
 }
     
 

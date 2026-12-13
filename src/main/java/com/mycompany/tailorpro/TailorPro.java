@@ -9,6 +9,11 @@ import strategy.*;
 
 public class TailorPro {
 
+    private static void printTailorSummary(Tailor tailor) {
+        System.out.println("Tailor #" + tailor.getId()
+                + " | " + tailor.getInfo());
+    }
+
     private static void printCustomerSummary(Customer customer) {
         System.out.println("Customer #" + customer.getId()
                 + " | " + customer.getInfo());
@@ -23,12 +28,15 @@ public class TailorPro {
 
     private static void printOrderSummary(Order order) throws InvalidOrderDataException {
         Customer customer = order.getCustomer();
-        String urgencyLabel = order.IsUrgent() ? "URGENT (+25%)" : "NORMAL";
+        Tailor assigned = order.getAssignedTailor();
+        String tailorName = (assigned != null) ? assigned.getName() : "Unassigned";
+        String urgencyLabel = order.isUrgent() ? "URGENT (+25%)" : "NORMAL";
 
         System.out.println("--------------------------------------------------");
         System.out.println("Order: " + order.getOrderId()
                 + " | Priority: " + urgencyLabel
-                + " | Status: " + order.getStatus());
+                + " | Status: " + order.getStatus()
+                + " | Tailor: " + tailorName);
         System.out.println("Customer: " + customer.getName()
                 + " (ID: " + customer.getId()
                 + ", Phone: " + customer.getPhoneNum() + ")");
@@ -83,6 +91,14 @@ public class TailorPro {
         } catch (InvalidOrderDataException e) {
             System.out.println("[PASS - Null Item] " + e.getMessage());
         }
+
+        try {
+            Order checkTailor = new Order("ORD-TAILOR", nada, mNada, false);
+            checkTailor.assignTailor(null);
+            System.out.println("FAIL: Expected exception for null tailor.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Null Tailor] " + e.getMessage());
+        }
     }
 
     public static void main(String[] args) {
@@ -95,6 +111,7 @@ public class TailorPro {
         Customer nada = new Customer(mNada, "Nada", "0120", 21);
         Customer doha = new Customer(mDoha, "Doha", "0101", 22);
 
+        printTailorSummary(tailor);
         printCustomerSummary(nada);
         printCustomerSummary(doha);
 
@@ -113,7 +130,7 @@ public class TailorPro {
         }
         System.out.println("Catalog Sample Subtotal: " + catalogSubtotal);
 
-        System.out.println("\n=== 3. Pricing Strategies ===");
+        System.out.println("\n=== 3. Pricing Strategies & Dynamic Urgency Toggle ===");
         PricingStrategy standardStrategy = new StandardPricing();
         PricingStrategy urgentStrategy = new UrgentPricing();
         System.out.println("Standard pricing (" + catalogSubtotal + "): " + standardStrategy.applyPricing(catalogSubtotal));
@@ -127,25 +144,35 @@ public class TailorPro {
             Order ord1 = new Order("ORD1", nada, mNada, false);
             ord1.addItem(new DressItem(false, "ITM-21", 350, true));
             ord1.addItem(new AlterationItem("hemming", "ITM-22", 40, false));
+            ord1.assignTailor(tailor);
 
             Order ord2 = new Order("ORD2", doha, mDoha, true);
             ord2.addItem(new AlterationItem("fitting", "ITM-23", 100, false));
             ord2.addItem(new EveningDress(true, false, "ITM-24", 700, true));
+            ord2.assignTailor(tailor);
 
             Order ord3 = new Order("ORD3", nada, mNada, false);
             ord3.addItem(new SuitItem(false, "ITM-25", 500, true));
             ord3.addItem(new DressItem(true, "ITM-26", 450, false));
+            ord3.assignTailor(tailor);
 
             Order[] batch = {ord1, ord2, ord3};
             for (Order order : batch) {
                 manager.addOrder(order);
-                tailor.assignOrder();
             }
+
+            System.out.println("After assigning 3 orders -> " + tailor.getInfo());
+
+            double beforeUrgentToggle = ord3.calculateTotalPrice();
+            ord3.setUrgent(true);
+            System.out.println("ORD3 toggled to URGENT: Total changed from "
+                    + beforeUrgentToggle + " to " + ord3.calculateTotalPrice());
 
             ord3.updateStatus("In Progress");
             manager.updateOrderStatus("ORD2", "Delivered");
+            manager.updateOrderStatus("ORD2", "Delivered");
 
-            System.out.println("Assigned Tailor: " + tailor.getInfo()
+            System.out.println("After delivering ORD2 -> " + tailor.getInfo()
                     + " | Total Orders Handled: " + manager.getAllOrders().size());
 
             for (Order order : manager.getAllOrders()) {
@@ -159,19 +186,28 @@ public class TailorPro {
             System.out.println("Delivered orders: " + manager.getOrdersByStatus("Delivered").size());
             System.out.println("Total Revenue: " + manager.calculateTotalRevenue());
 
-            System.out.println("\n=== 6. File Persistence (Save & Load) ===");
+            System.out.println("\n=== 6. File Persistence (Save & Load into Fresh Manager) ===");
             String filePath = "orders.txt";
             OrderFileStorage storage = new OrderFileStorage();
             storage.saveOrders(manager.getAllOrders(), filePath);
 
+            OrderManger restoredManager = new OrderManger();
             List<Order> loadedOrders = storage.loadOrders(filePath);
-            System.out.println("Loaded orders count: " + loadedOrders.size());
             for (Order loaded : loadedOrders) {
+                restoredManager.addOrder(loaded);
+            }
+
+            System.out.println("Loaded orders count: " + restoredManager.getAllOrders().size()
+                    + " | Restored Revenue: " + restoredManager.calculateTotalRevenue());
+            for (Order loaded : restoredManager.getAllOrders()) {
                 System.out.println("Loaded -> ID: " + loaded.getOrderId()
                         + " | Customer: " + loaded.getCustomer().getName()
-                        + " | Urgent: " + loaded.IsUrgent()
+                        + " | Urgent: " + loaded.isUrgent()
                         + " | Status: " + loaded.getStatus()
-                        + " | Measurements: " + loaded.getMeasurements());
+                        + " | Items: " + loaded.getItems().size()
+                        + " | Subtotal: " + loaded.calculateSubtotal()
+                        + " | Total: " + loaded.calculateTotalPrice()
+                        + " | Days: " + loaded.getTotalEstimatedDays());
             }
 
         } catch (InvalidOrderDataException e) {
