@@ -7,129 +7,177 @@ import model.*;
 import persistence.OrderFileStorage;
 import strategy.*;
 
-
 public class TailorPro {
 
-    public static void main(String[] args) {
+    private static void printCustomerSummary(Customer customer) {
+        System.out.println("Customer #" + customer.getId()
+                + " | " + customer.getInfo());
+    }
 
-        System.out.println("=== 1. Setup Tailor, Measurements & Customers ===");
-        Tailor t1 = new Tailor("Raghad", "0100", 2, "dresses", 0);
-        t1.assignOrder();
-        System.out.println("Tailor info: " + t1.getInfo());
+    private static void printGarmentLine(GarmentItem item) {
+        System.out.println("   - Type: " + item.getClass().getSimpleName()
+                + " | " + item.getItemInfo()
+                + " | Days: " + item.estimatedDays()
+                + " | Price: " + item.calculatePrice());
+    }
 
-        Measurements s1 = new Measurements(90, 72, 96, 60, 140);
-        Measurements s2 = new Measurements(80, 22, 55, 70, 100);
+    private static void printOrderSummary(Order order) throws InvalidOrderDataException {
+        Customer customer = order.getCustomer();
+        String urgencyLabel = order.IsUrgent() ? "URGENT (+25%)" : "NORMAL";
 
-        Customer c1 = new Customer(s1, "Nada", "0120", 21);
-        Customer c2 = new Customer(s2, "doha", "0101", 22);
-        System.out.println(c1.getInfo());
-        System.out.println(c2.getInfo());
+        System.out.println("--------------------------------------------------");
+        System.out.println("Order: " + order.getOrderId()
+                + " | Priority: " + urgencyLabel
+                + " | Status: " + order.getStatus());
+        System.out.println("Customer: " + customer.getName()
+                + " (ID: " + customer.getId()
+                + ", Phone: " + customer.getPhoneNum() + ")");
+        System.out.println("Order Measurements: " + order.getMeasurements());
+        System.out.println("Garments (" + order.getItems().size() + "):");
 
-        System.out.println("\n=== 2. Garment Items & Polymorphism ===");
-        GarmentItem[] items = new GarmentItem[4];
-        items[0] = new SuitItem(false, "11", 500, true);
-        items[1] = new AlterationItem("shortening", "12", 50, false);
-        items[2] = new DressItem(false, "13", 400, true);
-        items[3] = new EveningDress(true, true, "14", 800, true);
-
-        double subtotal = 0.0;
-        for (GarmentItem item : items) {
-            double itemPrice = item.calculatePrice();
-            subtotal += itemPrice;
-            System.out.println(item.getItemInfo()
-                    + " | Days needed: " + item.estimatedDays()
-                    + " | Item final price: " + itemPrice);
+        for (GarmentItem item : order.getItems()) {
+            printGarmentLine(item);
         }
-        System.out.println("Total Price (subtotal): " + subtotal);
 
-      System.out.println("\n=== 3. Pricing Strategies ===");
-        PricingStrategy strategy = new StandardPricing();
-        System.out.println("Standard pricing: " + strategy.applyPricing(subtotal));
+        System.out.println("Subtotal: " + order.calculateSubtotal()
+                + " | Final Price: " + order.calculateTotalPrice()
+                + " | Total Estimated Days: " + order.getTotalEstimatedDays());
+    }
 
-        strategy = new UrgentPricing();
-        System.out.println("Urgent pricing : " + strategy.applyPricing(subtotal));
+    private static void runExceptionChecks(OrderManger manager, Customer nada, Measurements mNada) {
+        System.out.println("\n=== 7. InvalidOrderDataException Checks ===");
 
-        System.out.println("\n=== 4. Orders & OrderManger Operations ===");
+        try {
+            manager.findOrderById("ORD-MISSING");
+            System.out.println("FAIL: Expected exception for missing order ID.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Missing ID] " + e.getMessage());
+        }
+
+        try {
+            Order duplicate = new Order("ORD1", nada, mNada, false);
+            manager.addOrder(duplicate);
+            System.out.println("FAIL: Expected exception for duplicate order ID.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Duplicate ID] " + e.getMessage());
+        }
+
+        try {
+            manager.updateOrderStatus("ORD-MISSING", "Delivered");
+            System.out.println("FAIL: Expected exception when updating missing order.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Update Missing Order] " + e.getMessage());
+        }
+
+        try {
+            manager.addOrder(null);
+            System.out.println("FAIL: Expected exception for null order.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Null Order] " + e.getMessage());
+        }
+
+        try {
+            Order checkOrder = new Order("ORD-CHECK", nada, mNada, false);
+            checkOrder.addItem(null);
+            System.out.println("FAIL: Expected exception for null garment item.");
+        } catch (InvalidOrderDataException e) {
+            System.out.println("[PASS - Null Item] " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("=== 1. Tailor & Customers ===");
+        Tailor tailor = new Tailor("Raghad", "0100", 2, "Dresses & Tailoring", 0);
+
+        Measurements mNada = new Measurements(90, 72, 96, 60, 140);
+        Measurements mDoha = new Measurements(80, 22, 55, 70, 100);
+
+        Customer nada = new Customer(mNada, "Nada", "0120", 21);
+        Customer doha = new Customer(mDoha, "Doha", "0101", 22);
+
+        printCustomerSummary(nada);
+        printCustomerSummary(doha);
+
+        System.out.println("\n=== 2. Garment Catalog & Polymorphism ===");
+        GarmentItem[] catalog = {
+            new SuitItem(false, "ITM-11", 500, true),
+            new AlterationItem("shortening", "ITM-12", 50, false),
+            new DressItem(false, "ITM-13", 400, true),
+            new EveningDress(true, true, "ITM-14", 800, true)
+        };
+
+        double catalogSubtotal = 0.0;
+        for (GarmentItem item : catalog) {
+            printGarmentLine(item);
+            catalogSubtotal += item.calculatePrice();
+        }
+        System.out.println("Catalog Sample Subtotal: " + catalogSubtotal);
+
+        System.out.println("\n=== 3. Pricing Strategies ===");
+        PricingStrategy standardStrategy = new StandardPricing();
+        PricingStrategy urgentStrategy = new UrgentPricing();
+        System.out.println("Standard pricing (" + catalogSubtotal + "): " + standardStrategy.applyPricing(catalogSubtotal));
+        System.out.println("Urgent pricing +25% (" + catalogSubtotal + "): " + urgentStrategy.applyPricing(catalogSubtotal));
+
         OrderManger manager = new OrderManger();
 
         try {
-            Order o1 = new Order("ORD1", c1, s1, false);
-            o1.addItem(new DressItem(false, "21", 350, true));
-            o1.addItem(new AlterationItem("hemming", "22", 40, false));
+            System.out.println("\n=== 4. Orders & Tailor Workload ===");
 
-            Order o2 = new Order("ORD2", c2, s2, false);
-            o2.addItem(new AlterationItem("fitting", "23", 100, false));
+            Order ord1 = new Order("ORD1", nada, mNada, false);
+            ord1.addItem(new DressItem(false, "ITM-21", 350, true));
+            ord1.addItem(new AlterationItem("hemming", "ITM-22", 40, false));
 
-            Order order = new Order("ORD3", c1, s1, false);
-            for (GarmentItem item : items) {
-                order.addItem(item);
+            Order ord2 = new Order("ORD2", doha, mDoha, true);
+            ord2.addItem(new AlterationItem("fitting", "ITM-23", 100, false));
+            ord2.addItem(new EveningDress(true, false, "ITM-24", 700, true));
+
+            Order ord3 = new Order("ORD3", nada, mNada, false);
+            ord3.addItem(new SuitItem(false, "ITM-25", 500, true));
+            ord3.addItem(new DressItem(true, "ITM-26", 450, false));
+
+            Order[] batch = {ord1, ord2, ord3};
+            for (Order order : batch) {
+                manager.addOrder(order);
+                tailor.assignOrder();
             }
 
-            manager.addOrder(order);
-            manager.addOrder(o2);
-            manager.addOrder(o1);
-            System.out.println("Orders added successfully. Total count: " + manager.getAllOrders().size());
-
-            System.out.println("ORD3 ID: " + order.getOrderId()
-                    + " | Initial status: " + order.getStatus()
-                    + " | Subtotal: " + order.calculateSubtotal()
-                    + " | Total price: " + order.calculateTotalPrice()
-                    + " | Estimated days: " + order.getTotalEstimatedDays());
-
-            order.updateStatus("In Progress");
-            System.out.println("ORD3 updated status: " + order.getStatus());
-
+            ord3.updateStatus("In Progress");
             manager.updateOrderStatus("ORD2", "Delivered");
-            Order updatedOrder = manager.findOrderById("ORD2");
-            System.out.println("Updated order: " + updatedOrder.getOrderId()
-                    + " - status: " + updatedOrder.getStatus());
 
-            List<Order> urgentOrders = manager.getUrgentOrders();
-            System.out.println("Urgent orders count: " + urgentOrders.size());
+            System.out.println("Assigned Tailor: " + tailor.getInfo()
+                    + " | Total Orders Handled: " + manager.getAllOrders().size());
 
-            List<Order> pendingOrders = manager.getOrdersByStatus("pending");
-            System.out.println("Pending orders count: " + pendingOrders.size());
+            for (Order order : manager.getAllOrders()) {
+                printOrderSummary(order);
+            }
 
-            System.out.println("Total revenue: " + manager.calculateTotalRevenue());
+            System.out.println("\n=== 5. Manager Queries & Revenue ===");
+            System.out.println("Urgent orders: " + manager.getUrgentOrders().size());
+            System.out.println("Pending orders: " + manager.getOrdersByStatus("Pending").size());
+            System.out.println("In Progress orders: " + manager.getOrdersByStatus("In Progress").size());
+            System.out.println("Delivered orders: " + manager.getOrdersByStatus("Delivered").size());
+            System.out.println("Total Revenue: " + manager.calculateTotalRevenue());
 
-            System.out.println("\n=== 5. File Persistence (Save & Load) ===");
+            System.out.println("\n=== 6. File Persistence (Save & Load) ===");
             String filePath = "orders.txt";
             OrderFileStorage storage = new OrderFileStorage();
             storage.saveOrders(manager.getAllOrders(), filePath);
 
-            List<Order> loadedFromFile = storage.loadOrders(filePath);
-            System.out.println("Loaded orders from file: " + loadedFromFile.size());
-            for (Order loaded : loadedFromFile) {
-                System.out.println(loaded.getOrderId()
+            List<Order> loadedOrders = storage.loadOrders(filePath);
+            System.out.println("Loaded orders count: " + loadedOrders.size());
+            for (Order loaded : loadedOrders) {
+                System.out.println("Loaded -> ID: " + loaded.getOrderId()
                         + " | Customer: " + loaded.getCustomer().getName()
-                        + " | Measurements: " + loaded.getMeasurements()
-                        + " | Status: " + loaded.getStatus());
+                        + " | Urgent: " + loaded.IsUrgent()
+                        + " | Status: " + loaded.getStatus()
+                        + " | Measurements: " + loaded.getMeasurements());
             }
 
         } catch (InvalidOrderDataException e) {
-            System.out.println("Order error: " + e.getMessage());
+            System.out.println("Order processing error: " + e.getMessage());
         }
 
-        System.out.println("\n=== 6. Search & Exception Handling Tests ===");
-        try {
-            Order found = manager.findOrderById("ORD1");
-            System.out.println("Order found: " + found.getOrderId() + " - status: " + found.getStatus());
-        } catch (InvalidOrderDataException e) {
-            System.out.println("Search failed: " + e.getMessage());
-        }
-
-        try {
-            Order missing = manager.findOrderById("ORD999");
-            System.out.println("Order found: " + missing.getOrderId());
-        } catch (InvalidOrderDataException e) {
-            System.out.println("Expected exception caught: " + e.getMessage());
-        }
-
-        try {
-            Order duplicate = new Order("ORD1", c1, s1, false);
-            manager.addOrder(duplicate);
-        } catch (InvalidOrderDataException e) {
-            System.out.println("Expected duplicate exception caught: " + e.getMessage());
-        }
+        runExceptionChecks(manager, nada, mNada);
     }
 }
