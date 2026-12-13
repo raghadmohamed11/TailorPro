@@ -126,12 +126,12 @@ public class TailorPro {
     }
 
     public static void main(String[] args) {
-        // Initialize tailors (#1 Raghad for dresses/evening wear, #2 Sara for suits/alterations)
+        
         Tailor raghad = new Tailor("Raghad", "01001122334", 1, "Dresses & Evening Wear", 0);
         Tailor sara = new Tailor("Sara", "01005566778", 2, "Suits & Alterations", 0);
         List<Tailor> tailors = List.of(raghad, sara);
 
-        // Initialize customer measurements (#1 Nada, #2 Doha, #3 Mariam, #4 Salma)
+        
         Measurements mNada = null;
         Measurements mDoha = null;
         Measurements mMariam = null;
@@ -157,23 +157,23 @@ public class TailorPro {
         OrderManager manager = new OrderManager();
 
         try {
-            // Order 1: Single special-design dress for Nada -> Raghad (#1)
+            
             Order ord1 = new Order("ORD1", nada, mNada, false);
             ord1.addItem(new DressItem(true, "ITM-101", 400, true));
             ord1.assignTailor(raghad);
 
-            // Order 2: Evening dress + standard dress for Doha -> Raghad (#1)
+            
             Order ord2 = new Order("ORD2", doha, mDoha, true);
             ord2.addItem(new EveningDress(true, true, "ITM-102", 800, true));
             ord2.addItem(new DressItem(false, "ITM-103", 350, false));
             ord2.assignTailor(raghad);
 
-            // Order 3: Single three-piece suit for Mariam -> Sara (#2)
+            
             Order ord3 = new Order("ORD3", mariam, mMariam, false);
             ord3.addItem(new SuitItem(true, "ITM-104", 650, true));
             ord3.assignTailor(sara);
 
-            // Order 4: Two alterations + a two-piece suit for Salma -> Sara (#2)
+            
             Order ord4 = new Order("ORD4", salma, mSalma, true);
             ord4.addItem(new AlterationItem("shortening", "ITM-105", 50, false));
             ord4.addItem(new AlterationItem("waist fitting", "ITM-106", 70, false));
@@ -185,7 +185,7 @@ public class TailorPro {
             manager.addOrder(ord3);
             manager.addOrder(ord4);
 
-            // Update order statuses to reflect realistic shop progress
+            
             manager.updateOrderStatus("ORD2", "Delivered");
             manager.updateOrderStatus("ORD3", "In Progress");
 
@@ -204,7 +204,7 @@ public class TailorPro {
                     + " | Delivered: " + manager.getOrdersByStatus("Delivered").size());
             System.out.println("Total Revenue: " + manager.calculateTotalRevenue());
 
-            // Persist orders to orders.txt and verify loading
+           
             String filePath = "orders.txt";
             OrderFileStorage storage = new OrderFileStorage();
             storage.saveOrders(manager.getAllOrders(), filePath);
