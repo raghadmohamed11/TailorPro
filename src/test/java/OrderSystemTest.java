@@ -1,10 +1,4 @@
 
-
-/**
- *
- * @author nado7
- */
-
 import exception.InvalidOrderDataException;
 import java.sql.Connection;
 import java.sql.DriverManager;
