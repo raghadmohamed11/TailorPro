@@ -1,6 +1,7 @@
 package com.mycompany.tailorpro;
 
 import exception.InvalidOrderDataException;
+import java.sql.SQLException;
 import java.util.List;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
@@ -13,6 +14,7 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import manager.OrderManager;
 import model.*;
+import persistence.OrderDatabaseStorage;
 
 public class TailorProFX extends Application {
 
@@ -49,6 +51,9 @@ public class TailorProFX extends Application {
         public Order getOrderRef() { return orderRef; }
     }
 
+    private final OrderDatabaseStorage dbStorage = new OrderDatabaseStorage();
+    private final OrderManager orderManager = new OrderManager();
+
     private final TableView<OrderSummaryRow> table = new TableView<>();
     private final ObservableList<OrderSummaryRow> rows = FXCollections.observableArrayList();
     private final TextArea detailsArea = new TextArea();
@@ -56,8 +61,7 @@ public class TailorProFX extends Application {
 
     @Override
     public void start(Stage stage) {
-        OrderManager manager = buildSampleManager();
-        populateOrders(manager);
+        loadOrdersFromDatabaseOrSample();
         setupTable();
 
         detailsArea.setEditable(false);
@@ -84,8 +88,74 @@ public class TailorProFX extends Application {
         stage.show();
     }
 
+    private void loadOrdersFromDatabaseOrSample() {
+        try {
+            List<Order> loadedOrders = dbStorage.loadOrders();
+            if (loadedOrders != null && !loadedOrders.isEmpty()) {
+                for (Order order : loadedOrders) {
+                    orderManager.addOrder(order);
+                }
+                populateOrders(orderManager);
+                updateSummaryLabel(orderManager);
+                return;
+            }
+        } catch (SQLException | InvalidOrderDataException ex) {
+            detailsArea.setText("Could not load from database, using sample data: " + ex.getMessage());
+        }
+
+        buildSampleManager();
+        populateOrders(orderManager);
+    }
+
+    private void saveOrdersToDatabase() {
+        try {
+            dbStorage.saveOrders(orderManager.getAllOrders());
+        } catch (SQLException ex) {
+            showErrorAlert("Database Save Error", "Failed to save orders to database:\n" + ex.getMessage());
+        }
+    }
+
+    public void addOrderAndSave(Order newOrder) {
+        try {
+            orderManager.addOrder(newOrder);
+            dbStorage.saveOrders(orderManager.getAllOrders());
+            populateOrders(orderManager);
+            updateSummaryLabel(orderManager);
+        } catch (SQLException | InvalidOrderDataException ex) {
+            showErrorAlert("Error Adding Order", ex.getMessage());
+        }
+    }
+
+    public void updateOrderStatusAndSave(String orderId, String newStatus) {
+        try {
+            orderManager.updateOrderStatus(orderId, newStatus);
+            dbStorage.saveOrders(orderManager.getAllOrders());
+            populateOrders(orderManager);
+            updateSummaryLabel(orderManager);
+        } catch (SQLException | InvalidOrderDataException ex) {
+            showErrorAlert("Error Updating Status", ex.getMessage());
+        }
+    }
+
+    private void updateSummaryLabel(OrderManager manager) {
+        try {
+            summaryLabel.setText("Total Orders: " + manager.getAllOrders().size()
+                    + " | Urgent: " + manager.getUrgentOrders().size()
+                    + " | Total Revenue: " + manager.calculateTotalRevenue());
+        } catch (InvalidOrderDataException ex) {
+            summaryLabel.setText("Summary error: " + ex.getMessage());
+        }
+    }
+
+    private void showErrorAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     private OrderManager buildSampleManager() {
-        OrderManager manager = new OrderManager();
         try {
             Tailor raghad = new Tailor("Raghad", "01001122334", 1, "Dresses & Evening Wear", 0);
             Tailor sara = new Tailor("Sara", "01005566778", 2, "Suits & Alterations", 0);
@@ -119,21 +189,19 @@ public class TailorProFX extends Application {
             ord4.addItem(new SuitItem(false, "ITM-107", 500, true));
             ord4.assignTailor(sara);
 
-            manager.addOrder(ord1);
-            manager.addOrder(ord2);
-            manager.addOrder(ord3);
-            manager.addOrder(ord4);
+            orderManager.addOrder(ord1);
+            orderManager.addOrder(ord2);
+            orderManager.addOrder(ord3);
+            orderManager.addOrder(ord4);
 
-            manager.updateOrderStatus("ORD2", "Delivered");
-            manager.updateOrderStatus("ORD3", "In Progress");
+            orderManager.updateOrderStatus("ORD2", "Delivered");
+            orderManager.updateOrderStatus("ORD3", "In Progress");
 
-            summaryLabel.setText("Total Orders: " + manager.getAllOrders().size()
-                    + " | Urgent: " + manager.getUrgentOrders().size()
-                    + " | Total Revenue: " + manager.calculateTotalRevenue());
+            updateSummaryLabel(orderManager);
         } catch (InvalidOrderDataException ex) {
             detailsArea.setText("Error initializing sample data: " + ex.getMessage());
         }
-        return manager;
+        return orderManager;
     }
 
     private void populateOrders(OrderManager manager) {
