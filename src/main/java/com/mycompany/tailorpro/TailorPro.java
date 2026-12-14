@@ -1,11 +1,12 @@
 package com.mycompany.tailorpro;
 
 import exception.InvalidOrderDataException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import manager.OrderManager;
 import model.*;
-import persistence.OrderFileStorage;
+import persistence.OrderDatabaseStorage;
 
 public class TailorPro {
 
@@ -76,6 +77,16 @@ public class TailorPro {
                 + " | Final Price: " + order.calculateTotalPrice());
     }
 
+    private static void printShopSummary(OrderManager manager) throws InvalidOrderDataException {
+        System.out.println("\n=== 4. Shop Summary & Database Persistence ===");
+        System.out.println("Total Orders: " + manager.getAllOrders().size()
+                + " | Urgent: " + manager.getUrgentOrders().size()
+                + " | Pending: " + manager.getOrdersByStatus("Pending").size()
+                + " | In Progress: " + manager.getOrdersByStatus("In Progress").size()
+                + " | Delivered: " + manager.getOrdersByStatus("Delivered").size());
+        System.out.println("Total Revenue: " + manager.calculateTotalRevenue());
+    }
+
     private static void runExceptionChecks(OrderManager manager, Customer nada, Measurements mNada) {
         System.out.println("\n=== 5. InvalidOrderDataException Checks ===");
 
@@ -126,16 +137,14 @@ public class TailorPro {
     }
 
     public static void main(String[] args) {
-        
         Tailor raghad = new Tailor("Raghad", "01001122334", 1, "Dresses & Evening Wear", 0);
         Tailor sara = new Tailor("Sara", "01005566778", 2, "Suits & Alterations", 0);
         List<Tailor> tailors = List.of(raghad, sara);
 
-        
-        Measurements mNada = null;
-        Measurements mDoha = null;
-        Measurements mMariam = null;
-        Measurements mSalma = null;
+        Measurements mNada;
+        Measurements mDoha;
+        Measurements mMariam;
+        Measurements mSalma;
         try {
             mNada = new Measurements(90, 72, 96, 60, 140);
             mDoha = new Measurements(86, 68, 94, 58, 135);
@@ -155,25 +164,22 @@ public class TailorPro {
         printShopRoster(tailors, customers);
 
         OrderManager manager = new OrderManager();
+        OrderDatabaseStorage dbStorage = new OrderDatabaseStorage();
 
         try {
-            
             Order ord1 = new Order("ORD1", nada, mNada, false);
             ord1.addItem(new DressItem(true, "ITM-101", 400, true));
             ord1.assignTailor(raghad);
 
-            
             Order ord2 = new Order("ORD2", doha, mDoha, true);
             ord2.addItem(new EveningDress(true, true, "ITM-102", 800, true));
             ord2.addItem(new DressItem(false, "ITM-103", 350, false));
             ord2.assignTailor(raghad);
 
-            
             Order ord3 = new Order("ORD3", mariam, mMariam, false);
             ord3.addItem(new SuitItem(true, "ITM-104", 650, true));
             ord3.assignTailor(sara);
 
-            
             Order ord4 = new Order("ORD4", salma, mSalma, true);
             ord4.addItem(new AlterationItem("shortening", "ITM-105", 50, false));
             ord4.addItem(new AlterationItem("waist fitting", "ITM-106", 70, false));
@@ -185,7 +191,6 @@ public class TailorPro {
             manager.addOrder(ord3);
             manager.addOrder(ord4);
 
-            
             manager.updateOrderStatus("ORD2", "Delivered");
             manager.updateOrderStatus("ORD3", "In Progress");
 
@@ -196,24 +201,23 @@ public class TailorPro {
                 printOrderDetails(order);
             }
 
-            System.out.println("\n=== 4. Shop Summary & File Persistence ===");
-            System.out.println("Total Orders: " + manager.getAllOrders().size()
-                    + " | Urgent: " + manager.getUrgentOrders().size()
-                    + " | Pending: " + manager.getOrdersByStatus("Pending").size()
-                    + " | In Progress: " + manager.getOrdersByStatus("In Progress").size()
-                    + " | Delivered: " + manager.getOrdersByStatus("Delivered").size());
-            System.out.println("Total Revenue: " + manager.calculateTotalRevenue());
+            printShopSummary(manager);
 
-           
-            String filePath = "orders.txt";
-            OrderFileStorage storage = new OrderFileStorage();
-            storage.saveOrders(manager.getAllOrders(), filePath);
+            
+            dbStorage.saveOrders(manager.getAllOrders());
+            System.out.println("Saved " + manager.getAllOrders().size() + " orders to TailorProDB.");
 
-            List<Order> loadedOrders = storage.loadOrders(filePath);
-            System.out.println("Saved to " + filePath + " and loaded " + loadedOrders.size() + " orders.");
+          
+            List<Order> loadedFromDb = dbStorage.loadOrders();
+            System.out.println("\n=== Loaded from SQL Server: " + loadedFromDb.size() + " orders ===");
+            for (Order o : loadedFromDb) {
+                printOrderDetails(o);
+            }
 
         } catch (InvalidOrderDataException e) {
             System.out.println("Order processing error: " + e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
         }
 
         runExceptionChecks(manager, nada, mNada);

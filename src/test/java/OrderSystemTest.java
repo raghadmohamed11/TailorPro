@@ -6,36 +6,58 @@
  */
 
 import exception.InvalidOrderDataException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.List;
 import manager.OrderManager;
 import model.*;
-import org.junit.jupiter.api.Test;
-import strategy.*;
-import persistence.OrderFileStorage;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import persistence.OrderDatabaseStorage;
+import strategy.*;
 
 public class OrderSystemTest {
 
-    @Test
-public void testGarmentItemCalculatePrice() {
-    GarmentItem suit = new SuitItem(true, "11", 500.0, true);                        // 500 + 400 + 200 = 1100.0
-    GarmentItem alteration = new AlterationItem("shortening", "12", 50.0, false);   // 50.0
-    GarmentItem dress = new DressItem(true, "13", 400.0, false);                     // 400 + 300 = 700.0
-    GarmentItem evening = new EveningDress(true, false, "14", 800.0, true);        // 800 + 200 + 100 = 1100.0
+    private static final String DB_URL =
+            "jdbc:sqlserver://localhost;databaseName=TailorProDB;encrypt=true;trustServerCertificate=true;";
+    private static final String DB_USER = "sa";
+    private static final String DB_PASSWORD = "Tailor1234";
 
-    assertEquals(1100.0, suit.calculatePrice(), 0.001);
-    assertEquals(50.0, alteration.calculatePrice(), 0.001);
-    assertEquals(700.0, dress.calculatePrice(), 0.001);
-    assertEquals(1100.0, evening.calculatePrice(), 0.001);
-}
+    private void deleteTestOrderFromDb(String orderId) throws SQLException {
+        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD)) {
+            try (PreparedStatement psItems = conn.prepareStatement("DELETE FROM OrderItems WHERE order_id = ?")) {
+                psItems.setString(1, orderId);
+                psItems.executeUpdate();
+            }
+            try (PreparedStatement psOrder = conn.prepareStatement("DELETE FROM Orders WHERE order_id = ?")) {
+                psOrder.setString(1, orderId);
+                psOrder.executeUpdate();
+            }
+        }
+    }
+
+    @Test
+    public void testGarmentItemCalculatePrice() {
+        GarmentItem suit = new SuitItem(true, "11", 500.0, true);                        // 500 + 400 + 200 = 1100.0
+        GarmentItem alteration = new AlterationItem("shortening", "12", 50.0, false);   // 50.0
+        GarmentItem dress = new DressItem(true, "13", 400.0, false);                     // 400 + 300 = 700.0
+        GarmentItem evening = new EveningDress(true, false, "14", 800.0, true);        // 800 + 200 + 100 = 1100.0
+
+        assertEquals(1100.0, suit.calculatePrice(), 0.001);
+        assertEquals(50.0, alteration.calculatePrice(), 0.001);
+        assertEquals(700.0, dress.calculatePrice(), 0.001);
+        assertEquals(1100.0, evening.calculatePrice(), 0.001);
+    }
+
     @Test
     public void testPricingStrategies() {
         PricingStrategy standard = new StandardPricing();
-    PricingStrategy urgent = new UrgentPricing();
+        PricingStrategy urgent = new UrgentPricing();
 
-    assertEquals(1000.0, standard.applyPricing(1000.0), 0.001);
-    assertEquals(1250.0, urgent.applyPricing(1000.0), 0.001);
+        assertEquals(1000.0, standard.applyPricing(1000.0), 0.001);
+        assertEquals(1250.0, urgent.applyPricing(1000.0), 0.001);
     }
 
     @Test
@@ -58,6 +80,7 @@ public void testGarmentItemCalculatePrice() {
 
         assertEquals(350.0, manager.calculateTotalRevenue(), 0.001);
     }
+
     @Test
     public void testTailorAssignmentAndSingleDeliveryCount() throws InvalidOrderDataException {
         Measurements m = new Measurements(90, 72, 96, 60, 140);
@@ -78,31 +101,35 @@ public void testGarmentItemCalculatePrice() {
     }
 
     @Test
-    public void testSaveAndLoadOrdersWithItems() throws InvalidOrderDataException {
-        Measurements m = new Measurements(90, 72, 96, 60, 140);
-        Customer c = new Customer(m, "Nada", "0120", 21);
+    public void testSaveAndLoadOrdersWithItems() throws InvalidOrderDataException, SQLException {
+        String testOrderId = "ORD-DB-TEST-1";
+        deleteTestOrderFromDb(testOrderId);
 
-        Order o = new Order("ORD-P1", c, m, true);
-        o.addItem(new DressItem(false, "ITM-21", 350.0, true));
-        o.addItem(new AlterationItem("hemming", "ITM-22", 40.0, false));
+        try {
+            Measurements m = new Measurements(90, 72, 96, 60, 140);
+            Customer c = new Customer(m, "Nada", "01112233445", 1);
 
-        String testFile = "test_orders_temp.txt";
-        OrderFileStorage storage = new OrderFileStorage();
-        storage.saveOrders(List.of(o), testFile);
+            Order o = new Order(testOrderId, c, m, true);
+            o.addItem(new DressItem(false, "ITM-DB-21", 350.0, true));
+            o.addItem(new AlterationItem("hemming", "ITM-DB-22", 40.0, false));
 
-        List<Order> loaded = storage.loadOrders(testFile);
-        assertEquals(1, loaded.size());
+            OrderDatabaseStorage storage = new OrderDatabaseStorage();
+            storage.saveOrders(List.of(o));
 
-        Order restored = loaded.get(0);
-        assertEquals("ORD-P1", restored.getOrderId());
-        assertEquals(2, restored.getItems().size());
-        assertEquals(o.calculateSubtotal(), restored.calculateSubtotal(), 0.001);
-        assertEquals(o.calculateTotalPrice(), restored.calculateTotalPrice(), 0.001);
-        assertEquals(o.getTotalEstimatedDays(), restored.getTotalEstimatedDays());
+            List<Order> loaded = storage.loadOrders();
+            Order restored = loaded.stream()
+                    .filter(ord -> testOrderId.equals(ord.getOrderId()))
+                    .findFirst()
+                    .orElse(null);
 
-        new java.io.File(testFile).delete();
+            assertNotNull(restored);
+            assertEquals(testOrderId, restored.getOrderId());
+            assertEquals(2, restored.getItems().size());
+            assertEquals(o.calculateSubtotal(), restored.calculateSubtotal(), 0.001);
+            assertEquals(o.calculateTotalPrice(), restored.calculateTotalPrice(), 0.001);
+            assertEquals(o.getTotalEstimatedDays(), restored.getTotalEstimatedDays());
+        } finally {
+            deleteTestOrderFromDb(testOrderId);
+        }
     }
-    
 }
-    
-

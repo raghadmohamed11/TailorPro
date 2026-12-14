@@ -14,6 +14,15 @@ public class Tailor extends Person{
          this.activeOrdersCount=activeOrdersCount;
       
     }
+
+    public String getSpeciality() {
+        return speciality;
+    }
+
+    public int getActiveOrdersCount() {
+        return activeOrdersCount;
+    }
+    
     @Override
      public String getInfo(){
       return super.getInfo()+"  Speciality:"+speciality+"  Active Orders: "+activeOrdersCount;
